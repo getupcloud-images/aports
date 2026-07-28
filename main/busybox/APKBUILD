@@ -5,6 +5,7 @@
 pkgname=busybox
 pkgver=1.38.0
 pkgrel=9
+_tag=${pkgver//./_}
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="all"
@@ -45,7 +46,7 @@ _openrc_files="acpid.initd
 _mdev_openrc_files="mdev.initd"
 _extras_openrc_files="dnsd.initd httpd.confd httpd.initd inetd.initd udhcpd.initd"
 
-source="https://busybox.net/downloads/busybox-$pkgver.tar.bz2
+source="busybox-${_tag}.tar.gz::https://github.com/vda-linux/busybox_mirror/archive/refs/tags/${_tag}.tar.gz
 	0001-ash-exec-busybox.static.patch
 	0002-awk-fix-handling-of-literal-backslashes-in-replaceme.patch
 	0003-blkdiscard-ship-link-to-sbin-instead-of-usr-bin.patch
@@ -376,7 +377,7 @@ extras_openrc() {
 }
 
 sha512sums="
-ba3866f0a9ceabafe8c4d43afaf031bc5554742903b3d08e59a8592351dc09c6e091bb0cd2852b3ed1e79e841de871bac4dc48d9bb1cef9309c3f8495aba0d00  busybox-1.38.0.tar.bz2
+ba273fec25cee171f625cf033bb3dc8cb3006c3570ae35dedcf1dea7b974f5cf54461eabecd6b913f2c1b82064f5d13305f7199edd8d66c728138990747bce59  busybox-1_38_0.tar.gz
 3e56f8854b64a32621757492b3c8170ba33b07084f4bbfed2c0921fd474d87925899a5781366a97a289e71ef393458f5c033055d5ff503ac236f958662463de5  0001-ash-exec-busybox.static.patch
 f33ebf9cc7c002bcac9679a1525baad77eff5ba8e7a6ea9e25818de10285ca3fffd268a4f9ae797a016260acd0bf1f79b1d0d38c42ff2c133411ae3ccb9b257e  0002-awk-fix-handling-of-literal-backslashes-in-replaceme.patch
 d837429bd3058fe2d3b09be845787154ccef8f8ffb1347ff338e8a73d5b17dcc5e4d5550fa23a6deb31ae798613a3064f955b84bceec58b1bb9c9f2434f28df6  0003-blkdiscard-ship-link-to-sbin-instead-of-usr-bin.patch
