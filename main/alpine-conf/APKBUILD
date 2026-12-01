@@ -1,6 +1,6 @@
 # Maintainer: Natanael Copa <ncopa@alpinelinux.org>
 pkgname=alpine-conf
-pkgver=3.22.0
+pkgver=3.23.0_rc2
 pkgrel=0
 pkgdesc="Alpine configuration management scripts"
 url="https://gitlab.alpinelinux.org/alpine/alpine-conf"
@@ -28,5 +28,5 @@ check() {
 }
 
 sha512sums="
-601f352c54ed1a543c706bff804a508005296d4c1d26d6d8dc643cf4c038c2d0189fbb78c07098e8565269841de19c68ad1cbfb379ab8c1e30492ca5b4907afc  alpine-conf-3.22.0.tar.gz
+c2d873c2d149af75277f82c24a59cb9db59b77b226fc0261cf3241efb5401e29cbeb03b3b6660b0e7255281024a4afc8619ab7783254e57c5f2e66508fe735d5  alpine-conf-3.23.0_rc2.tar.gz
 "

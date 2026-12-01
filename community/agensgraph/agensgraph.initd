@@ -23,7 +23,7 @@ description_setup="Initialize a new $name cluster"
 : ${stop_force_timeout:=0}
 
 : ${bin_dir:="/usr/libexec/agensgraph"}
-: ${data_dir:="/var/lib/agensgraph/16/data"}
+: ${data_dir:="/var/lib/agensgraph/18/data"}
 : ${conf_dir:="/etc/agensgraph"}
 : ${logfile:="/var/log/agensgraph/postmaster.log"}
 : ${env_vars:=}
@@ -211,7 +211,7 @@ setup() {
 	install -d -m 0750 -o $user -g $group "$conf_dir"
 
 	cd "$data_dir"  # to avoid the: could not change directory to "/root"
-	su $user -c "$bin_dir/initdb $initdb_opts -D $data_dir"
+	su $user -c "$bin_dir/initdb --no-instructions $initdb_opts -D $data_dir"
 	local retval=$?
 
 	if [ -d "$bkpdir" ]; then
