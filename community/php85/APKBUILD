@@ -92,6 +92,7 @@ subpackages="$pkgname-dbg $pkgname-dev $pkgname-doc
 	$pkgname-phpdbg $pkgname-apache2
 	$pkgname-embed $pkgname-cgi $pkgname-fpm
 	$pkgname-pear::noarch
+	$pkgname-src
 	"
 # RC releases
 #source="https://downloads.php.net/~pierrick/php-${pkgver}RC1.tar.xz
@@ -229,6 +230,13 @@ prepare() {
 			rm -r $item  # do it in this way to apply globbing...
 		done
 	done
+
+	(
+		echo "Save PHP source to build extensions via PIE"
+		cd ../
+		tar cJf php-src.tar.xz php-${pkgver}
+		ls -la php-src.tar.xz
+	)
 
 	autoconf
 }
@@ -545,6 +553,16 @@ common() {
 
 	amove etc
 	mkdir -p "$subpkgdir"/$_extension_confd "$subpkgdir"/$_extension_dir
+}
+
+src() {
+	pkgdesc="PHP$_suffix Source"
+	provides="php-src"
+
+	# hack to move file from outside $pkgdir
+	# see https://github.com/alpinelinux/abuild/blob/599058a2b0f5106b13f7e998250e1b44b16bb810/abuild.in#L67
+	mkdir -p "$subpkgdir/usr/src"
+	mv -v "$builddir/../php-src.tar.xz" "$subpkgdir/usr/src/php.tar.xz"
 }
 
 phar() {
