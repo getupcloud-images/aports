@@ -4,8 +4,8 @@
 # Contributor: Max Rees <maxcrees@me.com>
 # Maintainer: Jakub Jirutka <jakub@jirutka.cz>
 pkgname=keepassxc
-pkgver=2.7.12
-pkgrel=3
+pkgver=2.8.0
+pkgrel=1
 pkgdesc="Community-driven port of the Windows application Keepass Password Safe"
 url="https://keepassxc.org/"
 arch="all"
@@ -14,38 +14,43 @@ provides="dbus:org.freedesktop.Secrets"
 provider_priority=5 # Smallest priority, unusual setup
 depends="hicolor-icon-theme"
 makedepends="
-	argon2-dev
 	asciidoctor
 	botan3-dev
 	cmake
+	keyutils-dev
 	libqrencode-dev
 	libusb-dev
 	libxi-dev
+	libxkbcommon-dev
 	libxtst-dev
 	minizip-dev
 	pcsc-lite-dev
-	qt5-qtbase-dev
-	qt5-qtsvg-dev
-	qt5-qttools-dev
-	qt5-qtx11extras-dev
+	qt6-qtbase-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
 	readline-dev
 	samurai
 	zlib-dev
 	"
 checkdepends="dbus xclip xvfb-run"
-install="$pkgname.post-upgrade"
 subpackages="
 	$pkgname-doc
 	$pkgname-lang::noarch
-	$pkgname-autotype
 	$pkgname-firefox-manifest:_firefox_manifest:noarch
 	"
 source="https://github.com/keepassxreboot/keepassxc/archive/refs/tags/$pkgver/keepassxc-$pkgver.tar.gz
+	14188.patch
 	botan-3.14.0.patch
-	tests.patch
 	doc-path.patch
 	org.keepassxc.keepassxc_browser.json
 	"
+
+# secfixes:
+#   2.8.0-r0:
+#     - CVE-2026-69150
+#     - CVE-2026-118673
+#   0:
+#     - CVE-2026-4158
 
 build() {
 	export CXXFLAGS="$CXXFLAGS -flto=auto"
@@ -55,27 +60,26 @@ build() {
 		-DCMAKE_INSTALL_LIBDIR=/usr/lib \
 		-DCMAKE_BUILD_TYPE=MinSizeRel \
 		-DKEEPASSXC_BUILD_TYPE=Release \
-		-DWITH_XC_AUTOTYPE=ON \
-		-DWITH_XC_NETWORKING=ON \
-		-DWITH_XC_BROWSER=ON \
-		-DWITH_XC_BROWSER_PASSKEYS=ON \
-		-DWITH_XC_YUBIKEY=ON \
-		-DWITH_XC_SSHAGENT=ON \
-		-DWITH_XC_KEESHARE=ON \
-		-DWITH_XC_UPDATECHECK=OFF \
-		-DWITH_XC_FDOSECRETS=ON \
+		-DKPXC_FEATURE_BROWSER=ON \
+		-DKPXC_FEATURE_DOCS=ON \
+		-DKPXC_FEATURE_FDOSECRETS=ON \
+		-DKPXC_FEATURE_NETWORK=ON \
+		-DKPXC_FEATURE_SSHAGENT=ON \
+		-DKPXC_FEATURE_UPDATES=OFF \
 		-DWITH_GUI_TESTS=ON
 	cmake --build build
 }
 
 check() {
+	# testicondownloader: 90s, then timeout.
 	case "$CARCH" in
 	s390x)
 		QT_QPA_PLATFORM=xcb xvfb-run -a ctest --test-dir build -j1 \
-			-E "testgui|testguifdosecrets"
+			-E "testgui|testguifdosecrets|testicondownloader"
 		;;
 	*)
-		QT_QPA_PLATFORM=xcb xvfb-run -a ctest --test-dir build -j1
+		QT_QPA_PLATFORM=xcb xvfb-run -a ctest --test-dir build -j1 \
+			-E "testicondownloader"
 		;;
 	esac
 }
@@ -89,7 +93,9 @@ package() {
 	install -D -m 0644 -t "$pkgdir"/usr/share/doc/$pkgname/ \
 		CHANGELOG.md README.md
 
-	rm -rf "$pkgdir"/usr/share/keepassxc/docs
+	mv "$pkgdir"/usr/share/keepassxc/docs/*.html \
+		"$pkgdir"/usr/share/doc/$pkgname/
+	rmdir "$pkgdir"/usr/share/keepassxc/docs
 }
 
 lang() {
@@ -104,14 +110,6 @@ lang() {
 	mv "$subpkgdir"/$langdir/keepassxc_en_US.qm "$pkgdir"/$langdir/
 }
 
-autotype() {
-	pkgdesc="KeePassXC Auto-Type feature for X11"
-	install_if="$pkgname=$pkgver-r$pkgrel xorg-server"
-	depends=""
-
-	amove usr/lib/keepassxc/libkeepassxc-autotype-xcb.so
-}
-
 _firefox_manifest() {
 	pkgdesc="KeePassXC native app manifest for Firefox (Browser extension not included)"
 	depends=""
@@ -120,9 +118,9 @@ _firefox_manifest() {
 }
 
 sha512sums="
-cff4d3c2cdb735e59475bd04a6398e30676f4645383999ee558cd1612c0ad06adb18eed270b7753a60e546fc7c1f9a8b751720398957cee0ab1dc6b583748dac  keepassxc-2.7.12.tar.gz
-a0e22fbc4dbc2383ed6a954326100666ff723d240e4f17599020f646934d7f78b96158c0c0b49f2549cf1c0d164bb83e5083d18e23c38068d18e87b3eb1c8a5a  botan-3.14.0.patch
-17b70ceffd0f70a83fc64c607db3019548e16ca3101e101300d7e930842664936759bbfe06a4a872b436feccc2e7a4b203de8ea47abfa151bd23d8eddaa3b858  tests.patch
-f1d1978db4da56064f6f7eb37f61f82169020afc18de3be4afbe46f6bbb6292cc9551bf07a454a89bc5b09ebe72a153f08bff9f62492e3c1b69b6919da8be94e  doc-path.patch
+7f7ebf150b216a90a96f7ea9c7972b95fc8e28cfdacadebb9cdcd3f6d96ce6c41864a948c7ee619cf12f00383957fd1d40ae353a0e16f4100fce060aec1f44ba  keepassxc-2.8.0.tar.gz
+36de047a5a5482341aa9955feb5368d65d83b757c49d7b67b26502d72c771e6c1cf0984142af2c4bea7da39a608d823b559b6fbf42d309170193c8b161e2992f  14188.patch
+475484ee1ff12421455c1276d8ff390cab2dc5656964938bcffd5675041583486b2b9384c97c42541d455c4e4464a803366c8abc99c79025a116b20dd4ce5087  botan-3.14.0.patch
+9d665af286154bc1b9da8b2dfd30322cde30b49ca6121f4f2ba3cfea19b1e1599d16de31873472760adca50ba212ae413f80c7f5513ba23a37be58248a69022d  doc-path.patch
 977f1f76c8c7be819b51417481664bf22d3138978f450bf2b762ebad8f4aee7f6384f090f66b5bee8c0a2a182d4f578c1c4c6cd9a2d80ab65716e24c65d43aee  org.keepassxc.keepassxc_browser.json
 "

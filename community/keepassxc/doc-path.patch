@@ -1,8 +1,11 @@
+We install the HTML docs into /usr/share/doc/keepassxc, not into the
+application data directory.
+
 diff --git a/src/gui/MainWindow.cpp b/src/gui/MainWindow.cpp
-index 5829fe38..5a3739d9 100644
+index 8c93c7c..78e98bf 100644
 --- a/src/gui/MainWindow.cpp
 +++ b/src/gui/MainWindow.cpp
-@@ -1228,12 +1228,12 @@ void MainWindow::openBugReportUrl()
+@@ -1142,12 +1142,12 @@ void MainWindow::openBugReportUrl()
  
  void MainWindow::openGettingStartedGuide()
  {
@@ -17,7 +20,7 @@ index 5829fe38..5a3739d9 100644
  }
  
  void MainWindow::openOnlineHelp()
-@@ -1243,7 +1243,7 @@ void MainWindow::openOnlineHelp()
+@@ -1157,7 +1157,7 @@ void MainWindow::openOnlineHelp()
  
  void MainWindow::openKeyboardShortcuts()
  {
