@@ -13,27 +13,10 @@ license="blessing"
 depends_dev="$pkgname=$pkgver-r$pkgrel"
 makedepends_host="readline-dev"
 subpackages="$pkgname-static $pkgname-doc $pkgname-dev $pkgname-libs"
-
-# compute _ver
-_a=${pkgver%%.*}
-_b=${pkgver#"$_a".}
-_b=${_b%%.*}
-_c=${pkgver#"$_a"."$_b".}
-_c=${_c%%.*}
-case $pkgver in
-	*.*.*.*)_d=${pkgver##*.};;
-	*.*.*)	_d=0;;
-esac
-[ $_b -lt 10 ] && _b=0$_b
-[ $_c -lt 10 ] && _c=0$_c
-[ $_d -lt 10 ] && _d=0$_d
-_ver=${_a}${_b}${_c}$_d
-
-# these variables depend on _ver being set
-source="https://www.sqlite.org/2026/sqlite-autoconf-$_ver.tar.gz
-	https://www.sqlite.org/2026/sqlite-src-$_ver.zip
+source="
+	${pkgname}-version-${pkgver}.tar.gz::https://github.com/sqlite/sqlite/archive/refs/tags/version-${pkgver}.tar.gz
 	"
-builddir="$srcdir/$pkgname-autoconf-$_ver"
+builddir="$srcdir/$pkgname-version-${pkgver}"
 options="!check" # no tests included
 
 # secfixes:
