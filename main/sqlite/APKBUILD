@@ -3,7 +3,6 @@
 # Maintainer: Jingyun Hua <huajingyun@loongson.cn>
 maintainer="Jingyun Hua <huajingyun@loongson.cn>"
 pkgname=sqlite
-# NOTE: pkgver needs to correspond with sqlite-tools
 pkgver=3.54.1
 pkgrel=0
 pkgdesc="C library that implements an SQL database engine"
@@ -13,10 +12,9 @@ license="blessing"
 depends_dev="$pkgname=$pkgver-r$pkgrel"
 makedepends_host="readline-dev"
 subpackages="$pkgname-static $pkgname-doc $pkgname-dev $pkgname-libs"
-source="
-	https://github.com/sqlite/sqlite/archive/refs/tags/version-${pkgver}.tar.gz
+source="${pkgname}-version-${pkgver}.tar.gz::https://github.com/sqlite/sqlite/archive/refs/tags/version-${pkgver}.tar.gz
 "
-builddir="$srcdir/$pkgname"
+builddir="$srcdir/$pkgname-version-${pkgver}"
 options="!check" # no tests included
 
 # secfixes:
@@ -65,7 +63,6 @@ prepare() {
 
 build() {
 	export CFLAGS="${CFLAGS//-Os/-O2} $_amalgamation"
-
 	CC_FOR_BUILD="$BUILDCC" \
 	./configure \
 		--build="$CBUILD" \
@@ -95,4 +92,5 @@ package() {
 }
 
 sha512sums="
+1e83df5575df56b5ed79fea7e1c21550ee50c849bde6081d73d0fe2132039f9e88a325d6d9559047b0d4d463f3060c047b27fbb5f686b42d6785b5fbc375e5a6  sqlite-3.54.1
 "
