@@ -6,6 +6,7 @@ pkgname=busybox
 pkgver=1.37.0
 pkgrel=32
 _tag=${pkgver//./_}
+builddir="$srcdir/busybox_mirror-$_tag"
 pkgdesc="Size optimized toolbox of many common UNIX utilities"
 url="https://busybox.net/"
 arch="all"
