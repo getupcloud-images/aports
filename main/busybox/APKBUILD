@@ -91,6 +91,7 @@ source="busybox-${_tag}.tar.gz::https://github.com/vda-linux/busybox_mirror/arch
 	0042-modprobe-Check-for-ELF-header-to-determine-if-module.patch
 	0043-awk-fix-use-after-free-in-awk_sub.patch
 	0044-ash-fix-stack-overflow-in-evalfun.patch
+	0045-wget-header-injection.patch
 
 	acpid.logrotate
 	busyboxconfig
@@ -109,6 +110,7 @@ source="busybox-${_tag}.tar.gz::https://github.com/vda-linux/busybox_mirror/arch
 
 # secfixes:
 #   1.38.0-r9:
+#     - CVE-2025-60876
 #     - CVE-2026-140044
 #     - CVE-2026-38753
 #     - CVE-2026-38755
@@ -422,6 +424,7 @@ c06c83698e54a62ba9bc4ecedfaf9a7bf4794d870d2c9d5e649e4b190b69bfc8e25fdb35deb2ecd3
 e00589e1de81af7a64c5716a376b14cbb4a693128aedb04995a01ea07dfdfaa941f201747f897bc91c4786e799418f7bf1c1014e2af70f46bab07eb24c4b9e9a  0042-modprobe-Check-for-ELF-header-to-determine-if-module.patch
 12abbdd74c8f8fd7b6dcd3ad5d186b1854abf7982c2d21e22c9cd5b62709a2d6fa096633209895b094149c17a214136a3389ae6fbbb3bf9a2dabee9fb92c2f49  0043-awk-fix-use-after-free-in-awk_sub.patch
 a38e925a3ae119ac37c9b89df8da128df6becbeda6a21ddece46082c82fe472a5fba64ddb18d0f72b8d35e91f55f675e10fe76762ef882ca2c0e02c7b1cf9fef  0044-ash-fix-stack-overflow-in-evalfun.patch
+0590d00eda01e441aca66183c2b31b4cb32e85dfb7fa09162abe4642a47832a809d0d082c748151cd4355921bd30a429fbfda4a817932e1c2a840ddf14018e47  0045-wget-header-injection.patch
 aa93095e20de88730f526c6f463cef711b290b9582cdbd8c1ba2bd290019150cbeaa7007c2e15f0362d5b9315dd63f60511878f0ea05e893f4fdfb4a54af3fb1  acpid.logrotate
 d84416b9f78c82f389ff0e810187083b11a632b081265fa63eda264296c90b87e77d5b6f2b3344bb37e67e690b5fcbcf28e119cd637b5a58cc9c77e48ffb145a  busyboxconfig
 33dbba1a23ae4f15a1c778f7cdbe2edb1d8ac39d6617ce4d2421237fe87ec2facba7ad45716ffb6ebaf12c99bd6ee216d2ea1be101aa7a973a92dd140baecfa6  busyboxconfig-extras

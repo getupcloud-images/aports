@@ -1,0 +1,40 @@
+diff --git a/networking/wget.c b/networking/wget.c
+index ec3767793..affed116c 100644
+--- a/networking/wget.c
++++ b/networking/wget.c
+@@ -474,6 +474,22 @@ static char* sanitize_string(char *s)
+ 	return s;
+ }
+ 
++/* Unified validator:
++ * Reject CR/LF and other control characters. Optionally reject SP as well.
++ * Use reject_space=1 for the HTTP request-target (path/query), because a space
++ * would split the request line and enable header injection.
++ * Keep this minimal to avoid code size growth (no %-encoding here).
++ */
++static void die_on_bad_http_bytes(const char *s, int reject_space, const char *what)
++{
++	const unsigned char *p = (const unsigned char*)s;
++	while (*p) {
++		unsigned char c = *p++;
++		if (c == '\r' || c == '\n' || c < 0x20 || c == 0x7f || (reject_space && c == ' '))
++			bb_error_msg_and_die("bad %s", what);
++	}
++}
++
+ /* Returns '\n' if it was seen, else '\0'. Trims at first '\r' or '\n' */
+ static char fgets_trim_sanitize(FILE *fp, const char *fmt)
+ {
+@@ -1177,6 +1193,12 @@ static void download_one_url(const char *url)
+  establish_session:
+ 	/*G.content_len = 0; - redundant, got_clen = 0 is enough */
+ 	G.got_clen = 0;
++	/* Prevent request-line/header injection.
++	* For request-target, also reject space characters.
++	*/
++	die_on_bad_http_bytes(target.path, 1, "URL");
++	die_on_bad_http_bytes(target.host, 0, "Host");
++
+ 	G.chunked = 0;
+ 	if (!ENABLE_FEATURE_WGET_FTP
+ 	 || use_proxy || target.protocol[0] != 'f' /*not ftp[s]*/
