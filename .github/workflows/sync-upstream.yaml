@@ -16,11 +16,26 @@ jobs:
           - master
           - 3.24-stable
           - 3.25-stable
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ matrix.branch }}
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
+      - name: Create ${{ matrix.branch }} branch if missing
+        run: |
+          if gh api "repos/$REPO/branches/$BRANCH" --silent 2>/dev/null; then
+            echo "Branch $BRANCH already exists in $REPO"
+            exit 0
+          fi
+
+          upstream=$(gh repo view "$REPO" --json parent --jq '.parent.owner.login + "/" + .parent.name')
+          upstream_sha=$(gh api "repos/$upstream/commits/$BRANCH" --jq .sha)
+
+          echo "Creating $BRANCH in $REPO from $upstream ($upstream_sha)"
+          gh api --method POST "repos/$REPO/git/refs" \
+            -f ref="refs/heads/$BRANCH" \
+            -f sha="$upstream_sha" \
+            --silent
 
       - name: Sync ${{ matrix.branch }} branch with upstream
-        run: gh repo sync ${{ github.repository }} -b ${{ matrix.branch }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh repo sync "$REPO" --branch "$BRANCH"
