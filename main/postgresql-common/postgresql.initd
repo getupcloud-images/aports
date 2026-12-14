@@ -21,18 +21,15 @@ description_setup="Initialize a new $name cluster"
 
 : ${auto_setup:="yes"}
 : ${start_timeout:=10}
-# nice_timeout, rude_timeout and force_timeout are for backward compatibility.
-: ${stop_smart_timeout:=${nice_timeout:-5}}
-: ${stop_fast_timeout:=${rude_timeout:-10}}
-: ${stop_force_timeout:=${force_timeout:-0}}
+: ${stop_smart_timeout:=5}
+: ${stop_fast_timeout:=10}
+: ${stop_force_timeout:=0}
 
 : ${data_dir:="/var/lib/postgresql/$pg_version/data"}
 : ${conf_dir:="/etc/postgresql"}
 : ${logfile:="/var/log/postgresql/postmaster.log"}
-: ${env_vars:=}
 : ${pg_opts:=}
-: ${port:=5432}
-: ${initdb_opts:="-E UTF-8 --locale-provider=icu --icu-locale=en-001-x-icu --data-checksums"}
+: ${initdb_opts:="-E UTF-8 --locale-provider=icu --icu-locale=en-001-x-icu --data-checksums --auth-local=peer --auth-host=scram-sha-256"}
 
 command="/usr/libexec/postgresql$pg_version/postgres"
 
@@ -54,16 +51,7 @@ depend() {
 }
 
 start_pre() {
-	check_deprecated_var nice_timeout stop_smart_timeout
-	check_deprecated_var rude_timeout stop_fast_timeout
-	check_deprecated_var rude_quit stop_fast_timeout
-	check_deprecated_var force_timeout stop_force_timeout
-	check_deprecated_var force_quit stop_force_timeout
-	check_deprecated_var env_vars 'export NAME=VALUE'
-
-	# For backward compatibility only.
-	[ "$rude_quit" = no ] && [ "stop_fast_timeout" -eq 10 ] && stop_fast_timeout=0
-	[ "$force_quit" = yes ] && [ "$stop_force_timeout" -eq 0 ] && stop_force_timeout=2
+	check_deprecated_var port 'port in postgresql.conf'
 
 	if [ ! -d "$data_dir/base" ]; then
 		if yesno "$auto_setup"; then
@@ -77,31 +65,36 @@ start_pre() {
 	fi
 
 	# This is mainly for backward compatibility with the former $conf_dir default value.
+	# TODO: Remove it after Alpine v3.27 is released.
 	if [ "$conf_dir" = /etc/postgresql ] && ! [ -f "$conf_dir/postgresql.conf" ]; then
 		conf_dir=$data_dir
+		conffile="$conf_dir/postgresql.conf"
+		ewarn "Falling back to config files in the data directory is deprecated. Please move"
+		ewarn "them to /etc/postgresql or set conf_dir=\"$data_dir\" in /etc/conf.d/$RC_SVCNAME."
 	fi
 
-	local socket_dirs=$(get_config "unix_socket_directories" "/run/postgresql")
-	local port=$(get_config "port" "$port")
+	local conf_socket_dirs=$(get_config "unix_socket_directories" "/run/postgresql")
+	local port=$(get_config "port" "${port:-5432}")
+
+	case "$port" in ''|*[!0-9]*)
+		eerror "Invalid port: $port"
+		return 1
+	esac
 
 	start_stop_daemon_args="$start_stop_daemon_args --env PGPORT=$port"
 
-	local var; for var in $env_vars; do
-		start_stop_daemon_args="$start_stop_daemon_args --env $var"
-	done
+	checkpath -d -m 1775 -o $user:$group /run/postgresql || return 1
 
+	# TODO: Remove this after Alpine v3.27 is released.
 	(
-		# Set the proper permission for the socket paths and create them if
-		# they don't exist.
-		set -f; IFS=","
-		for dir in $socket_dirs; do
-			if [ -e "${dir%/}/.s.PGSQL.$port" ]; then
-				eerror "Socket conflict. A server is already listening on:"
-				eerror "    ${dir%/}/.s.PGSQL.$port"
-				eerror "Hint: Change 'port' to listen on a different socket."
+		set -f; IFS=", "
+		for dir in $conf_socket_dirs; do
+			if [ ! -d "$dir" ]; then
+				eerror "Socket directory does not exist: $dir"
+				eerror "For security reasons, the directories from unix_socket_directories in"
+				eerror "$conffile are no longer created automatically."
+				eerror "Hint: Create it manually."
 				return 1
-			elif [ "${dir%/}" != "/tmp" ]; then
-				checkpath -d -m 1775 -o $user:$group "$dir"
 			fi
 		done
 	)
@@ -184,9 +177,11 @@ _stop() {
 }
 
 reload() {
+	local command=$(service_get_value "command" || echo "$command")
+
 	ebegin "Reloading $name configuration"
 
-	start-stop-daemon --signal HUP --pidfile "$pidfile" && check_config_errors
+	start-stop-daemon --signal HUP --exec "$command" --pidfile "$pidfile" && check_config_errors
 	local retval=$?
 
 	is_pending_restart || true
@@ -195,9 +190,11 @@ reload() {
 }
 
 reload_force() {
+	local command=$(service_get_value "command" || echo "$command")
+
 	ebegin "Reloading $name configuration"
 
-	start-stop-daemon --signal HUP --pidfile "$pidfile" && check_config_errors
+	start-stop-daemon --signal HUP --exec "$command" --pidfile "$pidfile" && check_config_errors
 	local retval=$?
 
 	if [ $retval -eq 0 ] && is_pending_restart; then
@@ -241,8 +238,14 @@ setup() {
 
 	if [ -d "$bkpdir" ]; then
 		# Move backuped configs back.
-		mv -v "$bkpdir"/* "$data_dir"/
+		find "$bkpdir" -type f -maxdepth 1 \
+			-exec mv -v {} "$data_dir"/ \;
 		rm -rf "$bkpdir"
+	fi
+
+	if [ $retval -ne 0 ]; then
+		eend $retval "Failed to initialize the database cluster"
+		return $retval
 	fi
 
 	local conf_dir=$(readlink -f "$conf_dir")
@@ -259,9 +262,11 @@ setup() {
 		done
 	fi
 
-	eend $retval
-} 
+	ewarn "The default authentication method has changed from 'trust' to 'peer' for local"
+	ewarn "connections and to 'scram-sha-256' for TCP/IP; see initdb_opts and pg_hba.conf."
 
+	eend 0
+}
 
 get_config() {
 	local name="$1"
