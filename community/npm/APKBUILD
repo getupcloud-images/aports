@@ -8,6 +8,7 @@ url="https://www.npmjs.com/"
 arch="noarch"
 license="Artistic-2.0"
 depends="nodejs"
+makedepends="jq"
 replaces="nodejs-doc"  # for backward compatibility
 subpackages="$pkgname-doc $pkgname-bash-completion"
 source="https://registry.npmjs.org/npm/-/npm-$pkgver.tgz
@@ -23,10 +24,70 @@ builddir="$srcdir/package"
 #     - CVE-2021-43616
 _update_modules()
 {
-    # Update dependencies only when overrides are configured.
-    [ -n "${UPDATE_MODULES_OVERRIDE:-}" ] || return 0
+	# Update dependencies only when overrides are configured.
+	[ -n "${UPDATE_MODULES_OVERRIDE:-}" ] || return 0
 
-    # Dependency update logic.
+	local workdir module name version
+
+	workdir="$(mktemp -d)"
+
+	# Preserve the original npm CLI during dependency reconstruction.
+	cp "$builddir/package.json" "$workdir/package.json"
+
+	# Remove development and workspace dependencies.
+	jq 'del(
+		.devDependencies,
+		.workspaces,
+		.bundleDependencies,
+		.bundledDependencies
+	)' "$workdir/package.json" > "$workdir/package.json.tmp"
+
+	mv "$workdir/package.json.tmp" "$workdir/package.json"
+
+	# Apply configured dependency versions and overrides.
+	for module in ${UPDATE_MODULES_OVERRIDE//:/ }; do
+		name="${module%@*}"
+		version="${module##*@}"
+
+		if [ -z "$name" ] || [ -z "$version" ] || [ "$name" = "$module" ]; then
+			echo "Invalid module override: $module" >&2
+			return 1
+		fi
+
+		echo "++ Updating module $name to $version"
+
+		jq --arg name "$name" --arg version "$version" '
+			.dependencies[$name] = $version |
+			.overrides[$name] = ("$" + $name)
+		' "$workdir/package.json" > "$workdir/package.json.tmp"
+
+		mv "$workdir/package.json.tmp" "$workdir/package.json"
+	done
+
+	# Reconstruct production dependencies using the original npm CLI.
+	(
+		cd "$workdir"
+
+		node "$builddir/bin/npm-cli.js" install \
+			--omit=dev \
+			--ignore-scripts \
+			--no-audit \
+			--no-fund
+
+		node "$builddir/bin/npm-cli.js" ls \
+			--all \
+			--omit=dev
+	) || return 1
+
+	# Replace dependencies only after successful installation.
+	rm -rf "$builddir/node_modules"
+
+	mv "$workdir/node_modules" "$builddir/node_modules"
+	cp "$workdir/package.json" "$builddir/package.json"
+	cp "$workdir/package-lock.json" "$builddir/package-lock.json"
+
+	rm -f "$builddir/npm-shrinkwrap.json"
+	rm -rf "$workdir"
 }
 
 prepare() {
