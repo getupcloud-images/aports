@@ -73,11 +73,11 @@ _update_modules()
 			--ignore-scripts \
 			--no-audit \
 			--no-fund \
-			--package-lock=true
+			--package-lock=true || exit 1
 
 		node "$builddir/bin/npm-cli.js" ls \
 			--all \
-			--omit=dev
+			--omit=dev || exit 1
 	) || return 1
 
 	# Replace dependencies only after successful installation.
