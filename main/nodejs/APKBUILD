@@ -30,7 +30,6 @@ makedepends="
 	nghttp2-dev
 	openssl-dev
 	py3-jinja2
-	py3-packaging
 	python3
 	samurai
 	simdjson-dev
