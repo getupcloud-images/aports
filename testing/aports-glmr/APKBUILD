@@ -1,7 +1,7 @@
 # Maintainer: Natanael Copa <ncopa@alpinelinux.org>
 pkgname=aports-glmr
-pkgver=0.2
-pkgrel=40
+pkgver=0.4
+pkgrel=0
 pkgdesc="CLI tool to search open merge requests for aports"
 url="https://gitlab.alpinelinux.org/ncopa/aports-glmr"
 license="MIT"
@@ -23,5 +23,5 @@ package() {
 }
 
 sha512sums="
-5e7b92b5428d144de5d67ea1ac5acfe651cb3ad0a98b499132d31444a0aefff53b7a3846001a2af66f69b212c7688dfc8211a991858d33c745ced4a50dab2e6f  aports-glmr-0.2.tar.gz
+68f30af0d7d8c402ce5bcb03e519e4734622896a10c10130066da1f173c458ee7f72e8c173db5293a861198b44cb316eeb5e069e0c468e3f5e0bb5a100ba52bf  aports-glmr-0.4.tar.gz
 "
