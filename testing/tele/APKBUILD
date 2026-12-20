@@ -1,6 +1,6 @@
 # Maintainer: Tony Evl <anton@evlakh.ru>
 pkgname=tele
-pkgver=2.1.8
+pkgver=2.1.10
 pkgrel=0
 pkgdesc="Keyboard-first Telegram client for the terminal (TUI, daemon and CLI)"
 url="https://github.com/sorokin-vladimir/tele"
@@ -37,5 +37,5 @@ package() {
 }
 
 sha512sums="
-0f5a4b5861ca9d381917ebd374816b525286d82a81fb0282938d4356ca02a5f6b1d058557f81872b85de603d8cf54a5ad255c8f838215641e607c86f4d2c9179  tele-2.1.8.tar.gz
+247c4532d446ed764d1c4f3aef8df9c55eefde65e924e582c502d4e848579df4c7f80a52bb2c1c0f70eae0b2076e3ff2133917f948d247a8e451cc5fc0df0815  tele-2.1.10.tar.gz
 "
