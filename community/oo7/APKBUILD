@@ -2,7 +2,7 @@
 maintainer="Achill Gilgenast <achill@achill.org>"
 pkgname=oo7
 pkgver=0.7.3
-pkgrel=0
+pkgrel=2
 pkgdesc="CLI application to interact with the system keyring"
 url="https://github.com/linux-credentials/oo7"
 arch="all"
@@ -21,6 +21,7 @@ makedepends="
 subpackages="
 	$pkgname-cli
 	$pkgname-doc
+	$pkgname-kwallet
 	$pkgname-pam
 	$pkgname-portal
 	$pkgname-portal-openrc:portal_openrc
@@ -29,11 +30,14 @@ subpackages="
 	$pkgname-server-openrc:server_openrc
 	$pkgname-server-systemd:server_systemd
 	cargo-credential-$pkgname:cred
+	git-credential-$pkgname:gitcred
 "
 source="$pkgname-$pkgver.tar.gz::https://github.com/linux-credentials/oo7/archive/refs/tags/$pkgver.tar.gz
 	oo7-portal.initd
 	oo7-server.initd
-"
+	ashpd-0.14.3.patch
+	dbus-activation.patch
+	"
 options="net !check" # cargo crates, no tests for the binaries
 
 prepare() {
@@ -64,6 +68,9 @@ package() {
 	cargo install --frozen --root "$pkgdir"/usr --path cli
 	rm -r "$pkgdir"/usr/.crates*
 
+	install -Dm755 target/release/git-credential-oo7 -t "$pkgdir"/usr/bin
+	install -Dm755 target/release/kwallet-cli -t "$pkgdir"/usr/bin
+
 	DESTDIR="$pkgdir" meson install --no-rebuild -C pam-output
 	DESTDIR="$pkgdir" meson install --no-rebuild -C portal-output
 	DESTDIR="$pkgdir" meson install --no-rebuild -C server-output
@@ -82,6 +89,13 @@ cli() {
 	amove usr/bin/oo7-cli
 }
 
+kwallet() {
+	pkgdesc="Command-line tool for reading KWallet files"
+	depends=""
+
+	amove usr/bin/kwallet-cli
+}
+
 portal() {
 	pkgdesc="An implementation of org.freedesktop.impl.portal.Secret"
 	depends="dbus"
@@ -94,6 +108,7 @@ portal() {
 
 portal_openrc() {
 	pkgdesc="An implementation of org.freedesktop.impl.portal.Secret (OpenRC init scripts)"
+	depends=""
 	install_if="openrc ${subpkgname%-openrc}=$pkgver-r$pkgrel"
 
 	amove etc/user/init.d/oo7-portal
@@ -101,6 +116,7 @@ portal_openrc() {
 
 portal_systemd() {
 	pkgdesc="An implementation of org.freedesktop.impl.portal.Secret (systemd files)"
+	depends=""
 	install_if="systemd ${subpkgname%-systemd}=$pkgver-r$pkgrel"
 
 	amove usr/lib/systemd/user/dbus-org.freedesktop.impl.portal.desktop.oo7.service
@@ -109,15 +125,17 @@ portal_systemd() {
 
 server() {
 	pkgdesc="D-Bus Secret Service provider"
-	depends="dbus"
+	depends="dbus !gnome-keyring"
 	provides="dbus:org.freedesktop.Secrets"
 	provider_priority=40
 
 	amove usr/libexec/oo7-daemon
+	amove usr/share/dbus-1/services/org.freedesktop.secrets.service
 }
 
 server_openrc() {
 	pkgdesc="D-Bus Secret Service provider (OpenRC init scripts)"
+	depends=""
 	install_if="openrc ${subpkgname%-openrc}=$pkgver-r$pkgrel"
 
 	amove etc/user/init.d/oo7-server
@@ -125,6 +143,7 @@ server_openrc() {
 
 server_systemd() {
 	pkgdesc="D-Bus Secret Service provider (systemd files)"
+	depends=""
 	install_if="systemd ${subpkgname%-systemd}=$pkgver-r$pkgrel"
 
 	amove usr/lib/systemd/user/dbus-org.freedesktop.secrets.service
@@ -136,6 +155,7 @@ pam() {
 	depends="$pkgname-server"
 
 	amove usr/lib/security/pam_oo7.so
+	amove usr/libexec/oo7-daemon-login
 }
 
 cred() {
@@ -145,8 +165,17 @@ cred() {
 	amove usr/bin/cargo-credential-oo7
 }
 
+gitcred() {
+	pkgdesc="Git credential helper built using oo7 instead of libsecret"
+	depends="git dbus:org.freedesktop.Secrets"
+
+	amove usr/bin/git-credential-oo7
+}
+
 sha512sums="
 b8b89531bd4f530f658379167e1de7e1ac25933603e9eddd3b80b1dc785abd2179acb5c5749cadb67e4491a0042900c55684e8709c96e5ce00a7f856721d66d8  oo7-0.7.3.tar.gz
 91c65717249d1db20c31aec41416ec2fdac54d7d7f39136c333a15d1ca528834ef99e6c76c016bd85b947c259956e1b614814859bf9bef1b81d24bd879cbe905  oo7-portal.initd
 c6459d144dab00b779f99047bdc5d84297a38656f3c059d8df0aa139f658a3fccf7ad0b5ea3e21a1bee9af1ef0c4eae88a61ce90a6e2241ea864ac7cb2f467dd  oo7-server.initd
+e01b2e8ae1a3e33e8b87b8479e4e9cda84188acc5f26ad2e2f78a0c8d46e818fe4531c2a143cc69b10b8bda4146bc9140bad38cb2e1c823e91b3c0b2ae8db8fb  ashpd-0.14.3.patch
+c289ec46eb530a172213340b633c4b9710c42f85d58741feae5d885d03d81c56b4cfcc6747726fb01174e305dd650a95d8d1364a741c3ea5b27c99484cb4d2f4  dbus-activation.patch
 "
