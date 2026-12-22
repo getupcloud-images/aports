@@ -1,6 +1,7 @@
 # Maintainer: Natanael Copa <ncopa@alpinelinux.org>
 pkgname=binutils
 pkgver=2.45.1
+_pkgver="${pkgver%.0}"
 _gold_ver=2.44 # last even version of $pkgver
 pkgrel=1
 pkgdesc="Tools necessary to build programs"
@@ -10,14 +11,14 @@ makedepends_host="zlib-dev"
 arch="all"
 license="GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause"
 subpackages="$pkgname-dev $pkgname-doc"
-source="https://ftp.gnu.org/gnu/binutils/binutils-$pkgver.tar.xz
+source="https://ftp.gnu.org/gnu/binutils/binutils-$_pkgver.tar.xz
 	https://ftp.gnu.org/gnu/binutils/binutils-with-gold-$_gold_ver.tar.xz
 	0001-Revert-PR25882-.gnu.attributes-are-not-checked-for-s.patch
 	binutils-ld-fix-static-linking.patch
 	s390x-pie.patch
 	"
 options="!check"
-builddir="$srcdir/$pkgname-$pkgver"
+builddir="$srcdir/$pkgname-$_pkgver"
 
 if [ "$CBUILD" = "$CTARGET" ]; then
 	_alpine_archs="
