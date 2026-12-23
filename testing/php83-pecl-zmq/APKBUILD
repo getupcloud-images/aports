@@ -1,9 +1,9 @@
 # Contributor: Fabio Ribeiro <fabiorphp@gmail.com>
-# Maintainer: Fabio Ribeiro <fabiorphp@gmail.com>
+# Maintainer:
 pkgname=php83-pecl-zmq
 _extname=zmq
 pkgver=1.1.4
-pkgrel=0
+pkgrel=1
 pkgdesc="PHP 8.3 extension for ZeroMQ - PECL"
 url="https://pecl.php.net/package/zmq"
 arch="all"
@@ -20,6 +20,7 @@ builddir="$srcdir/php-$_extname-$_commit"
 
 build() {
 	phpize$_phpv
+	CFLAGS="$CFLAGS -std=c17" \
 	./configure --prefix=/usr --with-php-config=php-config$_phpv
 	make
 }
