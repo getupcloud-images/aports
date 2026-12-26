@@ -1,0 +1,200 @@
+# Maintainer: Natanael Copa <ncopa@alpinelinux.org>
+pkgname=boost1.93
+pkgver=1.93.0
+_pkgver=${pkgver//./_}
+pkgrel=0
+pkgdesc="Free peer-reviewed portable C++ source libraries"
+url="https://www.boost.org/"
+arch="all"
+license="BSL-1.0"
+depends="$pkgname-libs"
+depends_dev="$pkgname linux-headers bzip2-dev icu-dev xz-dev zlib-dev zstd-dev"
+makedepends="$depends_dev python3-dev>=3.10 flex bison"
+subpackages="
+	$pkgname-static
+	$pkgname-dev
+	$pkgname-doc
+	"
+source="https://archives.boost.io/release/$pkgver/source/boost_$_pkgver.tar.bz2
+	boost-1.57.0-python-abi_letters.patch
+	boost-1.57.0-python-libpython_dep.patch
+	boost-phoenix-uarg.patch
+	boost-serialization-istream-iterator-null.patch
+	boost-context-arm-textrel.patch
+"
+
+builddir="$srcdir/boost_$_pkgver"
+
+_libs="
+	atomic
+	chrono
+	context
+	contract
+	coroutine
+	date_time
+	fiber
+	filesystem
+	graph
+	iostreams
+	locale
+	process
+	prg_exec_monitor
+	program_options
+	python3
+	random
+	regex
+	serialization
+	thread
+	timer
+	type_erasure
+	unit_test_framework
+	url
+	wave
+	wserialization
+	json
+	nowide
+	"
+# Add log libraries for non-RISC-V architectures
+case "$CARCH" in
+	riscv64) ;;
+	*) _libs="$_libs log_setup log" ;;
+esac
+
+for _lib in $_libs; do
+	subpackages="$subpackages $pkgname-$_lib:_boostlib"
+	depends_libs="$depends_libs $pkgname-$_lib"
+done; unset _lib
+subpackages="$subpackages $pkgname-libs"
+
+b2() {
+	local jobs=${JOBS:-$(nproc)}
+	local PY3_VERSION="$(_pyversion python3)"
+	case "$CARCH" in
+			riscv64)
+					jobs=48  # RISC-V host has 64 cores
+					# Disable memory-intensive libraries on RISC-V
+					without_libs="--without-log"
+					;;
+	esac
+
+	./b2 \
+		--user-config="$builddir/user-config.jam" \
+		--stagedir="$builddir/stage" \
+		--prefix="$pkgdir/usr" \
+		variant=release \
+		python="$PY3_VERSION" \
+		toolset=gcc \
+		debug-symbols=off \
+		threading=multi \
+		runtime-link=shared \
+		link=shared,static \
+		cflags=-fno-strict-aliasing \
+		--layout=system \
+		--without-graph_parallel \
+		--without-mpi \
+		boost.stacktrace.from_exception=off \
+		-q $without_libs \
+		-j$jobs $_b2_extra_args
+}
+
+prepare() {
+	default_prepare
+
+	local _python="$(_pyversion python3)"
+	export PY3_VERSION="$_python"
+	export BOOST_ROOT=$builddir
+
+	local abiflags="$(python3-config --abiflags)"
+
+	# create user-config.jam
+	cat > user-config.jam <<-__EOF__
+
+	using gcc : : $CXX : <cflags>"$CFLAGS" <cxxflags>"$CXXFLAGS" <linkflags>"$LDFLAGS" ;
+	using python : $PY3_VERSION : /usr/bin/python3 : /usr/include/python${PY3_VERSION}$abiflags : : : : $abiflags ;
+
+	__EOF__
+}
+
+build() {
+	msg "Building b2"
+	cd "$builddir"/tools/build
+	./bootstrap.sh --cxxflags="$CXXFLAGS $LDFLAGS"
+
+	msg "Building bcp"
+	cd "$builddir"/tools/bcp
+	../build/b2 -j${JOBS:-2}
+
+	msg "Building boost"
+	cd "$builddir"
+	./bootstrap.sh --with-toolset=gcc --with-icu --with-python=python3
+	_b2_extra_args=""
+	b2
+}
+
+check() {
+	cd "$builddir"/tools/build/test
+
+	PATH="$builddir:$PATH" python3 test_all.py --default-bjam
+}
+
+package() {
+	install -Dm644 LICENSE_1_0.txt \
+		"$pkgdir"/usr/share/licenses/$pkgname/LICENSE_1_0.txt
+
+	echo "Installing boost libraries..."
+	echo "From package dir : $pkgdir"
+
+	_b2_extra_args="--includedir=$pkgdir/usr/include --libdir=$pkgdir/usr/lib install"
+	b2
+
+	echo "Installing boost bcp and b2 binaries..."
+	install -Dm755 -t "$pkgdir"/usr/bin dist/bin/bcp b2
+	if [ ! -f "$pkgdir"/usr/bin/bjam ]; then
+		echo "Creating symlink for bjam..."
+		ln -s b2 "$pkgdir"/usr/bin/bjam # old name for b2 binary
+	fi
+}
+
+static() {
+	pkgdesc="Boost static libraries"
+	depends="$depends_static"
+	# conflict with -static of other boost versions
+	provides="boost-static-any=$pkgver-r$pkgrel"
+
+	amove usr/lib/lib*.a
+}
+
+_boostlib() {
+	local name="${subpkgname#"$pkgname"-}"
+	pkgdesc="Boost $name shared library"
+
+	depends=
+
+	amove usr/lib/libboost_$name*.so.[0-9]*
+}
+
+dev() {
+	default_dev
+	# conflict with -dev of other boost versions
+	provides="boost-dev-any=$pkgver-r$pkgrel"
+}
+
+libs() {
+	default_libs
+
+	pkgdesc="Boost shared libraries"
+	mkdir -p "$subpkgdir"
+}
+
+_pyversion() {
+	"$1" -c 'import sys; print("%i.%i" % (sys.version_info.major, sys.version_info.minor))'
+}
+
+sha512sums="
+e0afeb3cd303506a10e9e30702e6cec5c21a819f209ff378983b868a890ece4e83ec6b0002e95203d0c1a3574df7f9b2acae86d7d84d0e0b9bbc1fd6ab6285c8  boost_1_93_0.tar.bz2
+d96d4d37394a31764ed817d0bc4a99cffa68a75ff1ecfd4417b9e1e5ae2c31a96ed24f948c6f2758ffdac01328d2402c4cf0d33a37107e4f5f721e636daebd66  boost-1.57.0-python-abi_letters.patch
+132c4b62815d605c2d3c9038427fa4f422612a33711d47b2862f2311516af8a371d6b75bf078a7bffe20be863f8d21fb9fe74dc1a1bac3a10d061e9768ec3e02  boost-1.57.0-python-libpython_dep.patch
+7fad4b81ae5df38f740148153bcb5b4b31c12061f1264404b96a324e0d2f06943530cbcf9002d17772fb4ad87dcf0ba8bf4ed397725ee448a4d310df5d0383ad  boost-phoenix-uarg.patch
+0d6f10c0568322cb2d055ef69e369ea3506987cdb4103647f35c13bef1892ac0f1242571c035d9f4cd1283a3a9f0d858cae1cfb5d6689d279b4f40bbe617a634  boost-serialization-istream-iterator-null.patch
+1e2e488c68fe0baac126834f3805d88bc12ff1394ea09ecea93aeaa1551c4ee62ebfb690c97df566483c3b7023e46d083c98ba36c6ecb06a6389e16b8b011fed  boost-context-arm-textrel.patch
+"
