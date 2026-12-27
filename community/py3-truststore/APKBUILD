@@ -1,7 +1,7 @@
 # Maintainer: Patrycja Rosa <alpine@ptrcnull.me>
 pkgname=py3-truststore
-pkgver=0.10.4
-pkgrel=2
+pkgver=0.10.5
+pkgrel=0
 pkgdesc="Verify certificates using OS trust stores"
 url="https://github.com/sethmlarson/truststore"
 arch="noarch"
@@ -31,6 +31,9 @@ build() {
 }
 
 check() {
+	# badssl.com often resets connections
+	sed -i 's/^pytestmark = pytest.mark.flaky$/&(max_runs=8)/' tests/test_api.py
+
 	python3 -m venv --clear --without-pip --system-site-packages .testenv
 	.testenv/bin/python3 -m installer .dist/*.whl
 	case "$CARCH" in
@@ -46,6 +49,7 @@ check() {
 		;;
 	*)
 		.testenv/bin/python3 -m pytest -v -k 'not example.com' \
+			--force-flaky --max-runs=8 \
 			--deselect tests/test_api.py::test_trustme_cert_still_uses_system_certs \
 			--deselect tests/test_inject.py::test_success_with_inject
 		;;
@@ -58,5 +62,5 @@ package() {
 }
 
 sha512sums="
-b3cd9ca84ad2f82b8911ded4053686b0fc128d8bfee4bc217dc5e7df6294caf888fccfc1e8b87cf76f24638806ddc1e0b5cea4c37bc72c075c5078f4e85bef13  py3-truststore-0.10.4.tar.gz
+b618a1d0b5ef9ed1359658054d5a5739602858d48cbac331287148e98f164da686a79d1d3d818be82fafdf14319763b7eb76f37dec0afc6eba069a40615153be  py3-truststore-0.10.5.tar.gz
 "

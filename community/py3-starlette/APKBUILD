@@ -3,7 +3,7 @@
 # Maintainer: Steven Guikal <apk-void@fluix.one>
 pkgname=py3-starlette
 pkgver=1.10.0
-pkgrel=0
+pkgrel=1
 pkgdesc="Lightweight ASGI framework/toolkit, which is ideal for building async web services in Python"
 url="https://github.com/encode/starlette"
 arch="noarch"
@@ -29,6 +29,7 @@ checkdepends="
 	python3-zstd
 	"
 subpackages="$pkgname-pyc"
+options="!check" # temporarily, dependency cycle
 source="$pkgname-$pkgver.tar.gz::https://github.com/encode/starlette/archive/refs/tags/$pkgver.tar.gz"
 builddir="$srcdir/starlette-$pkgver"
 

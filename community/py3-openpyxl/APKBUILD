@@ -3,13 +3,13 @@
 pkgname=py3-openpyxl
 _pkgreal=openpyxl
 pkgver=3.1.5
-pkgrel=1
+pkgrel=2
 pkgdesc="A Python library to read/write Excel 2010 xlsx/xlsm files"
 url="https://foss.heptapod.net/openpyxl/openpyxl"
 arch="noarch"
 license="MIT"
 depends="python3 py3-lxml py3-pandas py3-pillow"
-checkdepends="py3-pytest-xdist py3-tox"
+checkdepends="py3-py py3-pytest-xdist py3-tox"
 makedepends="py3-gpep517 py3-setuptools py3-wheel"
 subpackages="$pkgname-pyc"
 source="$pkgname-$pkgver.tar.gz::https://foss.heptapod.net/openpyxl/openpyxl/-/archive/$pkgver/openpyxl-$pkgver.tar.gz
@@ -49,6 +49,6 @@ package() {
 }
 
 sha512sums="
-f281d46918bd97d03d130aeeff904192044a7e8a699953a323aae9dd92094f6fcb795c143c1b6c0c91e0ae556aa90454b3fd2e458d002862c24eb6c6a7ce9119  py3-openpyxl-3.1.5.tar.gz
+3a4f53b9b36fbe377406e5841f0429be233ae1e9d1935fb66c55bf17a2dc92ce74f9e0009e9807b3e746091a6c843ee9fcfdb61f3facf9c443548903ffae8d16  py3-openpyxl-3.1.5.tar.gz
 29c823074e256eebcc0f110bc75440c601329b3838ffe83141b8ad4a798a5fd1199315f76e06f9dae782a70918c1f464d16448beb0a6b6cb44e50c76d6601433  tests-xml.patch
 "

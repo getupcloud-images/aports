@@ -3,7 +3,7 @@
 # Maintainer:
 pkgname=py3-retrying
 pkgver=1.4.2
-pkgrel=2
+pkgrel=3
 pkgdesc="General purpose Python3 retrying library"
 url="https://github.com/groodt/retrying"
 arch="noarch"
@@ -23,7 +23,8 @@ build() {
 check() {
 	python3 -m venv --clear --without-pip --system-site-packages .testenv
 	.testenv/bin/python3 -m installer .dist/*.whl
-	.testenv/bin/python3 -m pytest
+	# test_load compares the speed of two runs and fails when the load changes
+	.testenv/bin/python3 -m pytest --deselect test_retrying.py::LoadTest::test_load
 }
 
 package() {
